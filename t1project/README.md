@@ -44,7 +44,7 @@ Windows のコマンドプロンプトや PowerShell では `.\gradlew.bat bootR
 
 ブラウザで次のURLを開くと、ログイン画面が表示されます。
 
-- http://localhost:8080/login
+- http://localhost/login
 
 演習用に、次の2つのアカウントを用意しています。
 
@@ -58,7 +58,7 @@ Windows のコマンドプロンプトや PowerShell では `.\gradlew.bat bootR
 ログインすると「モード選択」画面が表示されます。
 ユーザーマニュアルは、ログイン後に次のURLで開けます。
 
-- http://localhost:8080/manual.html
+- http://localhost/manual.html
 
 ## 5. テストを実行する
 
@@ -79,5 +79,5 @@ Windows のコマンドプロンプトや PowerShell では `.\gradlew.bat bootR
 | 症状 | 対処 |
 | --- | --- |
 | `Cannot find a Java installation ... matching: {languageVersion=25 ...}` | JDK 25 がインストールされていないか、PATH / `JAVA_HOME` が JDK 25 を指していません。`java -version` で確認してください。 |
-| `Port 8080 was already in use` | 別のアプリ（以前起動したままの `bootRun` など）が 8080 番ポートを使っています。そのアプリを停止してから起動し直してください。 |
+| `Port 80 was already in use` | 別のアプリ（以前起動したままの `bootRun` など）が 80 番ポートを使っています。そのアプリを停止してから起動し直してください。 |
 | ログイン後に別のプレイヤーで操作したい | 一度「ログアウト」するか、別のブラウザ／プライベートウィンドウで開いてください。同じブラウザのタブは同じログイン状態を共有します。 |
