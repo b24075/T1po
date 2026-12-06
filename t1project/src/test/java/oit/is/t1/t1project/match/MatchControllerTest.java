@@ -1,5 +1,7 @@
 package oit.is.t1.t1project.match;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -32,6 +34,23 @@ class MatchControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("/matches/human")))
         .andExpect(content().string(containsString("/matches/cpu")));
+  }
+
+  @Test
+  void モード選択から同じタブでユーザーマニュアルを開ける() throws Exception {
+    MockHttpSession session = loginAs("player1");
+
+    mockMvc.perform(get("/mode").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("href=\"/manual.html\"")))
+        .andExpect(content().string(containsString("ユーザーマニュアル")))
+        .andExpect(content().string(org.hamcrest.Matchers.not(containsString("target=\"_blank\""))));
+
+    MvcResult manualResult = mockMvc.perform(get("/manual.html").session(session))
+        .andExpect(status().isOk())
+        .andReturn();
+    String manualHtml = new String(manualResult.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    org.junit.jupiter.api.Assertions.assertTrue(manualHtml.contains("<h1>ユーザーマニュアル</h1>"));
   }
 
   @Test
