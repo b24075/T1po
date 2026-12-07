@@ -73,7 +73,59 @@ Windows のコマンドプロンプトや PowerShell では `.\gradlew.bat bootR
 - 試合の状態と結果は、H2 のインメモリDB `t1project` に保存されます。アプリケーションを停止して再起動すると、過去の試合結果は消えます。
 - ローカル実行中のデータを初期状態に戻す場合は、アプリケーションを停止して再起動します。テーブルは起動時に `src/main/resources/schema.sql` から自動で作成されます。
 
-## 7. よくあるトラブル
+## 7. H2 Console でDBを確認・操作する（ローカル開発用）
+
+H2 Console は、ブラウザからアプリが使用中のDBを確認・変更できる開発用の画面です。
+ローカル用プロファイル `local` で起動したときだけ有効になり、アプリを起動している端末（`localhost`）からだけ開けます。
+
+### 起動する
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=local'
+```
+
+Windows の PowerShell では `.\gradlew.bat bootRun --args="--spring.profiles.active=local"` を使います。
+
+### 開く
+
+アプリにログインする必要はありません。起動した端末のブラウザで次のURLを開きます。
+
+- http://localhost/h2-console
+
+H2 Console のログイン画面で次の値を入力し、**Connect** を押します。
+
+| 項目 | 値 |
+| --- | --- |
+| JDBC URL | `jdbc:h2:mem:t1project` |
+| User Name | `sa` |
+| Password | （空欄） |
+
+JDBC URL は既定値（`jdbc:h2:~/test` など）のままにせず、必ず上の値に書き換えてください。違う値のままだと、アプリとは別の空のDBに接続されます。
+
+### SQL を実行する
+
+接続後、画面中央の入力欄にSQLを入力し、**Run** を押します。試合の状態と結果は `matches` テーブルに保存されています。
+
+```sql
+-- 参照: 試合の一覧を表示する
+SELECT * FROM matches;
+
+-- 更新: 指定した試合の勝者を書き換える
+UPDATE matches SET winner = 'player1', status = 'FINISHED' WHERE match_id = '<試合ID>';
+
+-- 削除: 指定した試合を削除する
+DELETE FROM matches WHERE match_id = '<試合ID>';
+```
+
+UPDATE と DELETE は、実行中のアプリのデータを直接変更します。取り消しはできないため、接続先と `WHERE` 句を確認してから実行してください。
+
+### 注意
+
+- `local` プロファイルはローカル開発専用です。**サーバー環境では `--spring.profiles.active=local` を指定しないでください。** H2 Console からはDBのデータを参照・変更・削除できます。
+- 通常の起動（プロファイル指定なし）では H2 Console は無効です。`/h2-console` を開いても、アプリのログイン画面へ転送されます。
+- `local` プロファイルでも、ほかの端末から `/h2-console` を開くとアクセスが拒否（403）されます。
+
+## 8. よくあるトラブル
 
 | 症状 | 対処 |
 | --- | --- |
