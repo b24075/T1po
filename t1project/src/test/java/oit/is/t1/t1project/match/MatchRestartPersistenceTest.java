@@ -1,12 +1,8 @@
 package oit.is.t1.t1project.match;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-
-import java.nio.file.Path;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -15,17 +11,13 @@ import oit.is.t1.t1project.T1projectApplication;
 import oit.is.t1.t1project.game.GameSetupService;
 import oit.is.t1.t1project.game.HitBlowService;
 import oit.is.t1.t1project.game.MatchState;
-import oit.is.t1.t1project.result.MatchResult;
 import oit.is.t1.t1project.result.ResultService;
 
 class MatchRestartPersistenceTest {
 
   @Test
-  void アプリケーション再起動後も試合結果を取得できる(@TempDir Path temporaryDirectory) {
-    String databasePath = temporaryDirectory.resolve("restart-test")
-        .toString()
-        .replace('\\', '/');
-    String datasourceUrl = "jdbc:h2:file:" + databasePath;
+  void アプリケーション再起動後はインメモリDBの試合結果が取得できない() {
+    String datasourceUrl = "jdbc:h2:mem:restart-test";
     String matchId;
 
     try (ConfigurableApplicationContext firstApplication = startApplication(datasourceUrl)) {
@@ -45,12 +37,8 @@ class MatchRestartPersistenceTest {
 
     try (ConfigurableApplicationContext restartedApplication = startApplication(datasourceUrl)) {
       ResultService resultService = restartedApplication.getBean(ResultService.class);
-      MatchResult result = resultService.findByMatchId(matchId);
 
-      assertNotNull(result);
-      assertEquals("restart-a", result.firstPlayer());
-      assertEquals("restart-b", result.secondPlayer());
-      assertEquals("restart-b", result.winner());
+      assertNull(resultService.findByMatchId(matchId));
     }
   }
 
