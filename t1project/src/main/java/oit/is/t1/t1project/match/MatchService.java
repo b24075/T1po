@@ -6,7 +6,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import oit.is.t1.t1project.game.MatchState;
 
@@ -53,6 +56,47 @@ public class MatchService {
     return match;
   }
 
+  @Transactional
+  public synchronized MatchState createPrivateMatch(String playerName) {
+    MatchState match = new MatchState(
+        UUID.randomUUID().toString(), MatchState.PRIVATE_MATCH, playerName, null);
+    String participationCode = nextPrivateMatchCode();
+    match.setParticipationCode(participationCode);
+    matchMapper.insert(MatchRecord.from(match));
+    matchMapper.reserveParticipationCode(participationCode, match.getMatchId());
+    matches.put(match.getMatchId(), match);
+    return match;
+  }
+
+  @Transactional
+  public synchronized MatchState reissuePrivateMatchCode(String matchId, String playerName) {
+    MatchState match = requirePrivateMatchOwner(matchId, playerName);
+    String previousCode = match.getParticipationCode();
+    String newCode = nextPrivateMatchCode();
+    matchMapper.reserveParticipationCode(newCode, match.getMatchId());
+    if (matchMapper.deactivateParticipationCode(previousCode, match.getMatchId()) != 1) {
+      throw new IllegalStateException("現在の参加コードを無効にできません。");
+    }
+    match.setParticipationCode(newCode);
+    saveState(match);
+    return match;
+  }
+
+  @Transactional
+  public synchronized void cancelPrivateMatch(String matchId, String playerName) {
+    MatchState match = requirePrivateMatchOwner(matchId, playerName);
+    if (matchMapper.deactivateParticipationCode(
+        match.getParticipationCode(), match.getMatchId()) != 1) {
+      throw new IllegalStateException("現在の参加コードを無効にできません。");
+    }
+    match.cancel();
+    saveState(match);
+  }
+
+  public MatchRecord findPrivateMatchByCode(String participationCode) {
+    return matchMapper.findByParticipationCode(participationCode);
+  }
+
   public MatchState findById(String matchId) {
     MatchState cached = matches.get(matchId);
     if (cached != null) {
@@ -71,6 +115,28 @@ public class MatchService {
 
   private MatchState findOrRestore(MatchRecord record) {
     return matches.computeIfAbsent(record.getMatchId(), ignored -> record.toMatchState());
+  }
+
+  private MatchState requirePrivateMatchOwner(String matchId, String playerName) {
+    MatchState match = findById(matchId);
+    if (match == null || !MatchState.PRIVATE_MATCH.equals(match.getMode())) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "プライベートマッチが見つかりません。");
+    }
+    if (!match.getFirstPlayer().equals(playerName)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "この試合を操作する権限がありません。");
+    }
+    if (!match.isWaitingForOpponent()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "この試合は待機中ではありません。");
+    }
+    return match;
+  }
+
+  private String nextPrivateMatchCode() {
+    long sequence = matchMapper.nextPrivateMatchCode();
+    if (sequence > 999_999) {
+      throw new IllegalStateException("発行できる参加コードの上限に達しました。");
+    }
+    return String.format(Locale.ROOT, "%06d", sequence);
   }
 
   private String createCpuSecretNumber() {
