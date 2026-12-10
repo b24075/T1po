@@ -9,6 +9,7 @@ public class MatchState {
 
   public static final String PLAYER_VS_PLAYER = "PLAYER_VS_PLAYER";
   public static final String PLAYER_VS_CPU = "PLAYER_VS_CPU";
+  public static final String PRIVATE_MATCH = "PRIVATE_MATCH";
   public static final String CPU_PLAYER = "CPU";
 
   private final String matchId;
@@ -19,6 +20,8 @@ public class MatchState {
   private final List<GuessRecord> guessHistory = new ArrayList<>();
   private String currentTurn;
   private String winner;
+  private String participationCode;
+  private boolean cancelled;
   private HitBlowResult lastResult;
 
   public MatchState(String matchId, String mode, String firstPlayer, String secondPlayer) {
@@ -38,11 +41,28 @@ public class MatchState {
       String secondSecretNumber,
       String currentTurn,
       String winner) {
+    this(matchId, mode, firstPlayer, secondPlayer, firstSecretNumber,
+        secondSecretNumber, currentTurn, winner, null, null);
+  }
+
+  public MatchState(
+      String matchId,
+      String mode,
+      String firstPlayer,
+      String secondPlayer,
+      String firstSecretNumber,
+      String secondSecretNumber,
+      String currentTurn,
+      String winner,
+      String participationCode,
+      String status) {
     this(matchId, mode, firstPlayer, secondPlayer);
     restoreSecretNumber(firstPlayer, firstSecretNumber);
     restoreSecretNumber(secondPlayer, secondSecretNumber);
     this.currentTurn = currentTurn == null ? firstPlayer : currentTurn;
     this.winner = winner;
+    this.participationCode = participationCode;
+    this.cancelled = "CANCELLED".equals(status);
   }
 
   public String getMatchId() {
@@ -51,6 +71,14 @@ public class MatchState {
 
   public String getMode() {
     return mode;
+  }
+
+  public synchronized String getParticipationCode() {
+    return participationCode;
+  }
+
+  public synchronized void setParticipationCode(String participationCode) {
+    this.participationCode = participationCode;
   }
 
   public String getFirstPlayer() {
@@ -62,7 +90,19 @@ public class MatchState {
   }
 
   public synchronized boolean isWaitingForOpponent() {
-    return secondPlayer == null;
+    return secondPlayer == null && !cancelled;
+  }
+
+  public synchronized boolean isCancelled() {
+    return cancelled;
+  }
+
+  public synchronized void cancel() {
+    if (!PRIVATE_MATCH.equals(mode) || !isWaitingForOpponent()) {
+      throw new IllegalStateException("待機中のプライベートマッチだけをキャンセルできます。");
+    }
+    cancelled = true;
+    participationCode = null;
   }
 
   public synchronized void join(String playerName) {
@@ -128,10 +168,14 @@ public class MatchState {
         secretNumberValue(secondPlayer),
         currentTurn,
         winner,
+        participationCode,
         getStatus());
   }
 
   public synchronized String getStatus() {
+    if (cancelled) {
+      return "CANCELLED";
+    }
     if (winner != null) {
       return "FINISHED";
     }
