@@ -16,6 +16,9 @@
     <form th:action="@{/matches/cpu}" method="post">
       <button type="submit">人対CPU</button>
     </form>
+    <form th:action="@{/matches/private}" method="post">
+      <button type="submit">プライベートマッチを作成</button>
+    </form>
     <a th:href="@{/results}">過去の試合結果</a>
     <a th:href="@{/manual.html}">ユーザーマニュアル</a>
     <form th:action="@{/logout}" method="post">

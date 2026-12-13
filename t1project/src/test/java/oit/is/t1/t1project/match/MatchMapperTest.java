@@ -74,6 +74,24 @@ class MatchMapperTest {
     assertEquals("two-a", second.getWinner());
   }
 
+  @Test
+  void 有効な参加コードだけで該当するプライベート試合を検索する() {
+    MatchRecord privateMatch = match(
+        "private-code-match", "PRIVATE_MATCH", "owner", null,
+        null, null, "owner", null, "WAITING");
+    privateMatch.setParticipationCode("000123");
+    matchMapper.insert(privateMatch);
+    matchMapper.reserveParticipationCode("000123", "private-code-match");
+    matchMapper.insert(match(
+        "other-private-match", "PRIVATE_MATCH", "other", null,
+        null, null, "other", null, "WAITING"));
+
+    assertEquals("private-code-match", matchMapper.findByParticipationCode("000123").getMatchId());
+    assertNull(matchMapper.findByParticipationCode("999999"));
+    assertEquals(1, matchMapper.deactivateParticipationCode("000123", "private-code-match"));
+    assertNull(matchMapper.findByParticipationCode("000123"));
+  }
+
   private MatchRecord match(
       String matchId,
       String mode,

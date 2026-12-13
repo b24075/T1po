@@ -14,6 +14,7 @@ public class MatchRecord {
   private String currentTurn;
   private String winner;
   private String status;
+  private String participationCode;
 
   public MatchRecord() {
   }
@@ -30,12 +31,14 @@ public class MatchRecord {
     record.setCurrentTurn(snapshot.currentTurn());
     record.setWinner(snapshot.winner());
     record.setStatus(snapshot.status());
+    record.setParticipationCode(snapshot.participationCode());
     return record;
   }
 
   public MatchState toMatchState() {
     return new MatchState(matchId, mode, firstPlayer, secondPlayer,
-        firstSecretNumber, secondSecretNumber, currentTurn, winner);
+        firstSecretNumber, secondSecretNumber, currentTurn, winner,
+        participationCode, status);
   }
 
   public MatchResult toMatchResult() {
@@ -112,5 +115,13 @@ public class MatchRecord {
 
   public void setStatus(String status) {
     this.status = status;
+  }
+
+  public String getParticipationCode() {
+    return participationCode;
+  }
+
+  public void setParticipationCode(String participationCode) {
+    this.participationCode = participationCode;
   }
 }

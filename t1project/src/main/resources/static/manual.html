@@ -55,6 +55,7 @@
             <li><a href="#login">ログインする</a></li>
             <li><a href="#mode">対戦モードを選ぶ</a></li>
             <li><a href="#human">人対人で対戦する</a></li>
+            <li><a href="#private">プライベートマッチを作成する</a></li>
             <li><a href="#cpu">人対CPUで対戦する</a></li>
             <li><a href="#result">試合結果を確認する</a></li>
             <li><a href="#logout">ログアウトする</a></li>
@@ -136,6 +137,10 @@
               <td>CPUを相手にした新しい試合を開始します。</td>
             </tr>
             <tr>
+              <td><span class="ui">プライベートマッチを作成</span></td>
+              <td>6桁の参加コードを発行し、相手を待つ専用の試合を作ります。</td>
+            </tr>
+            <tr>
               <td><span class="ui">過去の試合結果</span></td>
               <td>自分が参加して終了した試合の一覧を表示します。</td>
             </tr>
@@ -161,7 +166,8 @@
         <h4>(1) マッチングする</h4>
         <ol>
           <li>1人目が <span class="ui">モード選択</span> 画面で <span class="ui">人対人</span> を押します。
-            <span class="ui">対戦</span> 画面に「対戦相手を待っています。」と表示されます。</li>
+            <span class="ui">対戦</span> 画面に「対戦相手を待っています。」と表示されます。
+          </li>
           <li>2人目が <span class="ui">モード選択</span> 画面で <span class="ui">人対人</span> を押します。
             1人目と同じ試合に参加し、両者の <span class="ui">対戦</span> 画面に同じ「試合ID」が表示されます。</li>
           <li>1人目は画面を再読み込みして、「対戦相手を待っています。」が消えたことを確認します。</li>
@@ -180,7 +186,8 @@
         <p>画面: <span class="ui">対戦</span> の「予想入力」欄</p>
         <ol>
           <li>両者が数字を決めると、先に <span class="ui">人対人</span> を押したプレイヤー（1人目）のターンから始まります。</li>
-          <li>自分のターンでは「予想入力」欄が表示されます。<span class="ui">重複のない3桁の予想</span> 欄に相手の数字の予想を入力し、<span class="ui">予想する</span> ボタンを押します。</li>
+          <li>自分のターンでは「予想入力」欄が表示されます。<span class="ui">重複のない3桁の予想</span> 欄に相手の数字の予想を入力し、<span class="ui">予想する</span>
+            ボタンを押します。</li>
           <li>「判定結果: ○ Hit / ○ Blow」と表示され、<span class="ui">直前の判定結果</span> と <span class="ui">予想履歴</span> の表が更新されます。</li>
           <li>相手のターンの間は「相手のターンです。」と表示されます。相手が予想したら、画面を再読み込みすると自分のターンになります。</li>
           <li>どちらかが 3 Hit を出すまで、交互に繰り返します。</li>
@@ -192,25 +199,39 @@
           相手の画面には、再読み込みすると表示されます。
         </p>
         <ul>
-          <li><span class="ui">結果を見る</span>: この試合の <span class="ui">試合結果</span> 画面を開きます（<a href="#result">3.5</a> 参照）。</li>
+          <li><span class="ui">結果を見る</span>: この試合の <span class="ui">試合結果</span> 画面を開きます（<a href="#result">3.6</a> 参照）。
+          </li>
           <li><span class="ui">モード選択に戻る</span>: <span class="ui">モード選択</span> 画面に戻ります。</li>
         </ul>
       </section>
 
+      <section id="private">
+        <h3>3.4 プライベートマッチを作成する</h3>
+        <ol>
+          <li><span class="ui">モード選択</span> 画面で <span class="ui">プライベートマッチを作成</span> を押します。</li>
+          <li>作成画面に表示された6桁の参加コードを対戦相手に共有します。コードを使った参加操作は別途提供されます。</li>
+          <li>コードを共有し直す場合は <span class="ui">IDを再発行</span> を押します。以前のコードは無効になります。</li>
+          <li>相手を待つのをやめる場合は <span class="ui">試合をキャンセル</span> を押します。キャンセル後のコードは使えません。</li>
+        </ol>
+      </section>
+
       <section id="cpu">
-        <h3>3.4 人対CPUで対戦する</h3>
+        <h3>3.5 人対CPUで対戦する</h3>
         <p>人対CPUは1人で遊べます。相手を待つ必要や、画面を再読み込みする必要はありません。</p>
         <ol>
-          <li><span class="ui">モード選択</span> 画面で <span class="ui">人対CPU</span> を押します。<span class="ui">対戦</span> 画面が表示されます。</li>
-          <li><span class="ui">3桁の数字（重複なし）</span> 欄に秘密の数字を入力し、<span class="ui">数字を決定</span> を押します。CPUの秘密の数字は自動で決まっています。</li>
+          <li><span class="ui">モード選択</span> 画面で <span class="ui">人対CPU</span> を押します。<span class="ui">対戦</span>
+            画面が表示されます。</li>
+          <li><span class="ui">3桁の数字（重複なし）</span> 欄に秘密の数字を入力し、<span class="ui">数字を決定</span> を押します。CPUの秘密の数字は自動で決まっています。
+          </li>
           <li>自分のターンから始まります。<span class="ui">重複のない3桁の予想</span> 欄に予想を入力し、<span class="ui">予想する</span> を押します。</li>
           <li>自分が予想するとすぐに、CPUも予想します。<span class="ui">予想履歴</span> の表で、プレイヤー名「CPU」の行がCPUの予想と判定結果です。</li>
-          <li>自分かCPUのどちらかが 3 Hit を出すと「試合終了」と表示されます。<span class="ui">結果を見る</span> か <span class="ui">モード選択に戻る</span> を選びます。</li>
+          <li>自分かCPUのどちらかが 3 Hit を出すと「試合終了」と表示されます。<span class="ui">結果を見る</span> か <span class="ui">モード選択に戻る</span>
+            を選びます。</li>
         </ol>
       </section>
 
       <section id="result">
-        <h3>3.5 試合結果を確認する</h3>
+        <h3>3.6 試合結果を確認する</h3>
 
         <h4>終了した試合の結果を見る</h4>
         <p>画面: <span class="ui">試合結果</span></p>
@@ -228,11 +249,13 @@
           <li>一覧の項目を押すと、その試合の <span class="ui">試合結果</span> 画面を開きます。</li>
           <li><span class="ui">モード選択に戻る</span> で <span class="ui">モード選択</span> 画面に戻ります。</li>
         </ol>
-        <p class="note">試合結果はH2のインメモリDBに保存されるため、アプリケーションを停止すると、過去の試合結果も含めて保存されたデータが消えます。再起動後に過去の試合結果は表示されません。他のプレイヤー同士の試合結果は表示されません。</p>
+        <p class="note">
+          試合結果はH2のインメモリDBに保存されるため、アプリケーションを停止すると、過去の試合結果も含めて保存されたデータが消えます。再起動後に過去の試合結果は表示されません。他のプレイヤー同士の試合結果は表示されません。
+        </p>
       </section>
 
       <section id="logout">
-        <h3>3.6 ログアウトする</h3>
+        <h3>3.7 ログアウトする</h3>
         <ol>
           <li><span class="ui">モード選択</span> 画面で <span class="ui">ログアウト</span> ボタンを押します。</li>
           <li><span class="ui">ログイン</span> 画面に戻り、「ログアウトしました。」と表示されます。</li>

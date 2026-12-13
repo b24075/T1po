@@ -17,4 +17,16 @@ public interface MatchMapper {
   List<MatchRecord> findWaitingHumanMatches();
 
   List<MatchRecord> findByPlayer(@Param("playerName") String playerName);
+
+  long nextPrivateMatchCode();
+
+  void reserveParticipationCode(
+      @Param("participationCode") String participationCode,
+      @Param("matchId") String matchId);
+
+  int deactivateParticipationCode(
+      @Param("participationCode") String participationCode,
+      @Param("matchId") String matchId);
+
+  MatchRecord findByParticipationCode(@Param("participationCode") String participationCode);
 }

@@ -9,5 +9,6 @@ public record MatchStateSnapshot(
     String secondSecretNumber,
     String currentTurn,
     String winner,
+    String participationCode,
     String status) {
 }

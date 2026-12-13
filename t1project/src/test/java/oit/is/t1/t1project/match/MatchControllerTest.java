@@ -33,7 +33,8 @@ class MatchControllerTest {
     mockMvc.perform(get("/mode").session(session))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("/matches/human")))
-        .andExpect(content().string(containsString("/matches/cpu")));
+        .andExpect(content().string(containsString("/matches/cpu")))
+        .andExpect(content().string(containsString("プライベートマッチを作成")));
   }
 
   @Test
@@ -82,6 +83,43 @@ class MatchControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("対戦")))
         .andExpect(content().string(notContains("対戦相手を待っています。")));
+  }
+
+  @Test
+  void プライベートマッチを作成再発行キャンセルできる() throws Exception {
+    MockHttpSession session = loginAs("player1");
+    MvcResult created = mockMvc.perform(post("/matches/private").with(csrf()).session(session))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+    String location = created.getResponse().getRedirectedUrl();
+    org.junit.jupiter.api.Assertions.assertTrue(location.matches("/matches/private\\?matchId=[a-f0-9-]+"));
+
+    MvcResult privatePage = mockMvc.perform(get(location).session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("IDを再発行")))
+        .andExpect(content().string(containsString("試合をキャンセル")))
+        .andReturn();
+    String page = privatePage.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    java.util.regex.Matcher codeMatch = java.util.regex.Pattern.compile("<strong>(\\d{6})</strong>").matcher(page);
+    org.junit.jupiter.api.Assertions.assertTrue(codeMatch.find());
+    String oldCode = codeMatch.group(1);
+
+    MvcResult reissued = mockMvc.perform(post("/matches/private/reissue")
+        .param("matchId", location.substring(location.indexOf('=') + 1))
+        .with(csrf()).session(session))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+    MvcResult newPage = mockMvc.perform(get(reissued.getResponse().getRedirectedUrl()).session(session))
+        .andExpect(status().isOk())
+        .andReturn();
+    org.junit.jupiter.api.Assertions.assertFalse(
+        newPage.getResponse().getContentAsString(StandardCharsets.UTF_8).contains("<strong>" + oldCode + "</strong>"));
+
+    mockMvc.perform(post("/matches/private/cancel")
+        .param("matchId", location.substring(location.indexOf('=') + 1))
+        .with(csrf()).session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/mode"));
   }
 
   private MockHttpSession loginAs(String username) throws Exception {

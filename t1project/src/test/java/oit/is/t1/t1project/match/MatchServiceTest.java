@@ -3,7 +3,14 @@ package oit.is.t1.t1project.match;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
@@ -46,6 +53,65 @@ class MatchServiceTest {
     assertEquals(MatchState.CPU_PLAYER, first.getSecondPlayer());
     assertTrue(first.hasSecretNumber(MatchState.CPU_PLAYER));
     assertFalse(first.isWaitingForOpponent());
+  }
+
+  @Test
+  void プライベートマッチはUUIDと異なる6桁コードを発行してMapperから検索できる() {
+    MatchState match = service.createPrivateMatch("private-owner");
+
+    assertTrue(match.getParticipationCode().matches("\\d{6}"));
+    assertNotEquals(match.getMatchId(), match.getParticipationCode());
+    assertEquals(match.getMatchId(),
+        service.findPrivateMatchByCode(match.getParticipationCode()).getMatchId());
+    assertEquals(MatchState.PRIVATE_MATCH, matchMapper.findById(match.getMatchId()).getMode());
+  }
+
+  @Test
+  void コード再発行はUUIDを保ち旧コードを無効にする() {
+    MatchState created = service.createPrivateMatch("reissue-owner");
+    String oldCode = created.getParticipationCode();
+
+    MatchState reissued = service.reissuePrivateMatchCode(created.getMatchId(), "reissue-owner");
+
+    assertEquals(created.getMatchId(), reissued.getMatchId());
+    assertNotEquals(oldCode, reissued.getParticipationCode());
+    assertNull(service.findPrivateMatchByCode(oldCode));
+    assertEquals(created.getMatchId(),
+        service.findPrivateMatchByCode(reissued.getParticipationCode()).getMatchId());
+  }
+
+  @Test
+  void キャンセルするとコードは無効になり再利用されない() {
+    MatchState match = service.createPrivateMatch("cancel-owner");
+    String code = match.getParticipationCode();
+
+    service.cancelPrivateMatch(match.getMatchId(), "cancel-owner");
+    MatchState cancelled = service.findById(match.getMatchId());
+    MatchState anotherMatch = service.createPrivateMatch("another-owner");
+
+    assertTrue(cancelled.isCancelled());
+    assertEquals("CANCELLED", cancelled.getStatus());
+    assertNull(cancelled.getParticipationCode());
+    assertNull(service.findPrivateMatchByCode(code));
+    assertNotEquals(code, anotherMatch.getParticipationCode());
+  }
+
+  @Test
+  void 同時作成でも参加コードが重複しない() throws Exception {
+    try (var executor = Executors.newFixedThreadPool(6)) {
+      List<Callable<String>> tasks = java.util.stream.IntStream.range(0, 12)
+          .<Callable<String>>mapToObj(
+              index -> () -> service.createPrivateMatch("parallel-owner-" + index).getParticipationCode())
+          .toList();
+
+      Set<String> codes = new HashSet<>();
+      for (var result : executor.invokeAll(tasks)) {
+        codes.add(result.get());
+      }
+
+      assertEquals(12, codes.size());
+      assertTrue(codes.stream().allMatch(code -> code.matches("\\d{6}")));
+    }
   }
 
   @Test
