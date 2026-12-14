@@ -14,6 +14,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,25 @@ class SecurityConfigTest {
 
   @Autowired
   private MockMvc mockMvc;
+
+  @Test
+  void 未認証のログイン画面にゲーム名とマニュアルリンクが表示される() throws Exception {
+    mockMvc.perform(get("/login"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("<h1>Hit &amp; Blow</h1>")))
+        .andExpect(content().string(containsString("<h2>ログイン</h2>")))
+        .andExpect(content().string(containsString("href=\"/manual.html\"")));
+  }
+
+  @Test
+  void 未認証でもマニュアルをログイン画面へ転送せず閲覧できる() throws Exception {
+    MvcResult result = mockMvc.perform(get("/manual.html"))
+        .andExpect(status().isOk())
+        .andReturn();
+
+    String body = new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    assertTrue(body.contains("<h1>ユーザーマニュアル</h1>"));
+  }
 
   @Test
   void 有効なアカウントでログインするとモード選択画面に名前が表示される() throws Exception {

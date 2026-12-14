@@ -50,7 +50,7 @@ public class SecurityConfig implements WebMvcConfigurer {
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     http
         .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/login", "/error").permitAll()
+            .requestMatchers("/login", "/error", "/manual.html").permitAll()
             .anyRequest().authenticated())
         .formLogin(login -> login
             .loginPage("/login")
