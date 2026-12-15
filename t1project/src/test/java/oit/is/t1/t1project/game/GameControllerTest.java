@@ -195,7 +195,7 @@ class GameControllerTest {
     setSecretNumber(firstSession, match, "907");
     setSecretNumber(secondSession, match, "815");
 
-    for (MockHttpSession session : new MockHttpSession[] {firstSession, secondSession}) {
+    for (MockHttpSession session : new MockHttpSession[] { firstSession, secondSession }) {
       mockMvc.perform(get("/game/status").session(session).param("matchId", match.getMatchId()))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.bothPlayersReady").value(true))
@@ -231,6 +231,31 @@ class GameControllerTest {
     mockMvc.perform(get("/game").session(session).param("matchId", cpuMatch.getMatchId()))
         .andExpect(status().isOk())
         .andExpect(content().string(not(containsString("/game.js"))));
+  }
+
+  @Test
+  void 中断された試合は再訪時に説明とモード選択操作を表示し秘密と予想を拒否する() throws Exception {
+    MatchState match = createHumanMatch("player1", "player2");
+    match.interrupt();
+    matchService.saveState(match);
+    MockHttpSession session = loginAs("player1");
+
+    mockMvc.perform(get("/game/status").session(session).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.interrupted").value(true));
+    mockMvc.perform(get("/game").session(session).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("試合が中断されました")))
+        .andExpect(content().string(containsString("モード選択へ戻る")))
+        .andExpect(content().string(not(containsString("name=\"secretNumber\""))))
+        .andExpect(content().string(not(containsString("name=\"guess\""))));
+
+    mockMvc.perform(post("/game/secret").with(csrf()).session(session)
+        .param("matchId", match.getMatchId()).param("secretNumber", "123"))
+        .andExpect(status().is3xxRedirection());
+    mockMvc.perform(post("/game/guess").with(csrf()).session(session)
+        .param("matchId", match.getMatchId()).param("guess", "123"))
+        .andExpect(status().is3xxRedirection());
   }
 
   /** 通常人対人の待機列を経由せず、指定した2人の人対人試合を作る（他のテストの待機試合と組まれないようにする）。 */

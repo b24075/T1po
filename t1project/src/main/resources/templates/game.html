@@ -10,8 +10,7 @@
 
 <body>
   <main id="game" th:data-status-url="@{/game/status(matchId=${matchId})}" th:data-match-id="${matchId}"
-    th:data-guess-url="@{/game/guess}" th:data-result-url="@{/result(matchId=${matchId})}"
-    th:data-mode-url="@{/mode}">
+    th:data-guess-url="@{/game/guess}" th:data-result-url="@{/result(matchId=${matchId})}" th:data-mode-url="@{/mode}">
     <h1>対戦</h1>
     <p>プレイヤー: <span th:text="${playerName}"></span></p>
     <p>試合ID: <span th:text="${matchId}"></span></p>
@@ -51,7 +50,7 @@
       </section>
     </div>
 
-    <section th:if="${!secretNumberSet}">
+    <section th:if="${!interrupted and !secretNumberSet}" class="secret-number-area">
       <h2>秘密の数字を決定</h2>
       <form th:action="@{/game/secret}" method="post">
         <input type="hidden" name="matchId" th:value="${matchId}">
@@ -63,7 +62,7 @@
     </section>
 
     <p th:if="${secretNumberSet}">秘密の数字を決定済みです。</p>
-    <div id="game-turn">
+    <div id="game-turn" th:unless="${interrupted}">
       <section th:if="${bothPlayersReady and !gameFinished and isCurrentTurn}">
         <h2>予想入力</h2>
         <p>両者の秘密の数字が決定しました。</p>
@@ -83,6 +82,11 @@
         <a th:href="@{/mode}">モード選択に戻る</a>
       </section>
     </div>
+    <section th:if="${interrupted}" aria-label="試合中断">
+      <h2>試合が中断されました</h2>
+      <p>片方のプレイヤーから3分間アクセスがありませんでした。</p>
+      <a th:href="@{/mode}">モード選択へ戻る</a>
+    </section>
   </main>
   <script th:if="${autoRefresh}" th:src="@{/game.js}" defer></script>
 </body>

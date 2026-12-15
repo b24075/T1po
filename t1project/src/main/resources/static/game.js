@@ -83,7 +83,13 @@
     const hadFocus = currentInput !== null && document.activeElement === currentInput;
 
     turnArea.replaceChildren();
-    if (status.finished) {
+    if (status.interrupted) {
+      turnArea.append(element("section", { "aria-label": "試合中断" }, [
+        element("h2", {}, ["試合が中断されました"]),
+        element("p", {}, ["片方のプレイヤーから3分間アクセスがありませんでした。"]),
+        element("a", { href: page.dataset.modeUrl }, ["モード選択へ戻る"])
+      ]));
+    } else if (status.finished) {
       turnArea.append(element("section", {}, [
         element("h2", {}, ["試合終了"]),
         element("p", {}, [`${status.winner} の勝利です。`]),
@@ -128,7 +134,7 @@
       renderWaiting(status);
       renderBoard(status);
       renderTurn(status);
-      if (status.finished && timerId !== null) {
+      if ((status.finished || status.interrupted) && timerId !== null) {
         window.clearInterval(timerId);
         timerId = null;
       }

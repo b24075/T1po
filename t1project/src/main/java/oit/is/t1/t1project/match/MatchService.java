@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import oit.is.t1.t1project.game.MatchInterruptionService;
 import oit.is.t1.t1project.game.MatchState;
 
 @Service
@@ -18,9 +19,14 @@ public class MatchService {
 
   private final Map<String, MatchState> matches = new ConcurrentHashMap<>();
   private final MatchMapper matchMapper;
+  private final MatchInterruptionService matchInterruptionService = new MatchInterruptionService();
 
   public MatchService(MatchMapper matchMapper) {
     this.matchMapper = matchMapper;
+  }
+
+  public MatchInterruptionService interruptionService() {
+    return matchInterruptionService;
   }
 
   public synchronized MatchState findOrCreateHumanMatch(String playerName) {
@@ -30,6 +36,9 @@ public class MatchService {
       if (match.isWaitingForOpponent()) {
         if (!match.getFirstPlayer().equals(playerName)) {
           match.join(playerName);
+          if (matchInterruptionService != null) {
+            matchInterruptionService.initialize(match);
+          }
           saveState(match);
           return match;
         }
@@ -116,6 +125,9 @@ public class MatchService {
       return null;
     }
     match.join(playerName);
+    if (matchInterruptionService != null) {
+      matchInterruptionService.initialize(match);
+    }
     saveState(match);
     return match;
   }
