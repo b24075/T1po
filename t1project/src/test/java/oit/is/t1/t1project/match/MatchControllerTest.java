@@ -34,7 +34,8 @@ class MatchControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("/matches/human")))
         .andExpect(content().string(containsString("/matches/cpu")))
-        .andExpect(content().string(containsString("プライベートマッチを作成")));
+        .andExpect(content().string(containsString("プライベートマッチを作成")))
+        .andExpect(content().string(containsString("/matches/private/join")));
   }
 
   @Test
@@ -121,6 +122,92 @@ class MatchControllerTest {
         .andExpect(status().is3xxRedirection())
         .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/mode"));
   }
+
+      @Test
+      void 有効コードで参加すると両者の画面と作成者の状態確認が同じ試合になる() throws Exception {
+      MockHttpSession ownerSession = loginAs("player1");
+      MockHttpSession guestSession = loginAs("player2");
+      MvcResult created = mockMvc.perform(post("/matches/private").with(csrf()).session(ownerSession))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+      String privateUrl = created.getResponse().getRedirectedUrl();
+      String matchId = privateUrl.substring(privateUrl.indexOf('=') + 1);
+      MvcResult waitingPage = mockMvc.perform(get(privateUrl).session(ownerSession))
+        .andExpect(status().isOk())
+        .andReturn();
+      java.util.regex.Matcher codeMatch = java.util.regex.Pattern.compile("<strong>(\\d{6})</strong>")
+        .matcher(waitingPage.getResponse().getContentAsString(StandardCharsets.UTF_8));
+      org.junit.jupiter.api.Assertions.assertTrue(codeMatch.find());
+      String code = codeMatch.group(1);
+
+      mockMvc.perform(get("/matches/private/join").session(guestSession))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("6桁の参加コード")));
+      MvcResult joined = mockMvc.perform(post("/matches/private/join")
+        .with(csrf()).session(guestSession).param("participationCode", code))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+      org.junit.jupiter.api.Assertions.assertEquals("/game?matchId=" + matchId,
+        joined.getResponse().getRedirectedUrl());
+
+      mockMvc.perform(get("/matches/private/status")
+        .session(ownerSession).param("matchId", matchId))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("\"joined\":true")))
+        .andExpect(content().string(containsString("/game?matchId=" + matchId)));
+      mockMvc.perform(get("/game").session(ownerSession).param("matchId", matchId))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("試合ID:")));
+      mockMvc.perform(get(joined.getResponse().getRedirectedUrl()).session(guestSession))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("試合ID:")));
+
+      mockMvc.perform(post("/matches/private/join")
+        .with(csrf()).session(guestSession).param("participationCode", code))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+          .redirectedUrl("/matches/private/join?error=true"));
+      }
+
+      @Test
+      void 存在しないコードとキャンセル済みコードは同じ画面エラーになる() throws Exception {
+      MockHttpSession ownerSession = loginAs("player1");
+      MockHttpSession guestSession = loginAs("player2");
+
+      MvcResult invalid = mockMvc.perform(post("/matches/private/join")
+        .with(csrf()).session(guestSession).param("participationCode", "999999"))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+      String invalidPage = mockMvc.perform(get(invalid.getResponse().getRedirectedUrl()).session(guestSession))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+      org.junit.jupiter.api.Assertions.assertTrue(invalidPage.contains("参加コードが無効か、すでに使用されています。"));
+
+      MvcResult created = mockMvc.perform(post("/matches/private").with(csrf()).session(ownerSession))
+        .andReturn();
+      String privateUrl = created.getResponse().getRedirectedUrl();
+      String matchId = privateUrl.substring(privateUrl.indexOf('=') + 1);
+      MvcResult waitingPage = mockMvc.perform(get(privateUrl).session(ownerSession)).andReturn();
+      java.util.regex.Matcher codeMatch = java.util.regex.Pattern.compile("<strong>(\\d{6})</strong>")
+        .matcher(waitingPage.getResponse().getContentAsString(StandardCharsets.UTF_8));
+      org.junit.jupiter.api.Assertions.assertTrue(codeMatch.find());
+      String cancelledCode = codeMatch.group(1);
+      mockMvc.perform(post("/matches/private/cancel")
+        .with(csrf()).session(ownerSession).param("matchId", matchId))
+        .andExpect(status().is3xxRedirection());
+
+      MvcResult cancelled = mockMvc.perform(post("/matches/private/join")
+        .with(csrf()).session(guestSession).param("participationCode", cancelledCode))
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+      String cancelledPage = mockMvc.perform(get(cancelled.getResponse().getRedirectedUrl()).session(guestSession))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+      org.junit.jupiter.api.Assertions.assertTrue(cancelledPage.contains("参加コードが無効か、すでに使用されています。"));
+      org.junit.jupiter.api.Assertions.assertEquals(
+        invalidPage.substring(invalidPage.indexOf("role=\"alert\""), invalidPage.indexOf("</p>", invalidPage.indexOf("role=\"alert\""))),
+        cancelledPage.substring(cancelledPage.indexOf("role=\"alert\""), cancelledPage.indexOf("</p>", cancelledPage.indexOf("role=\"alert\""))));
+      }
 
   private MockHttpSession loginAs(String username) throws Exception {
     MvcResult loginResult = mockMvc.perform(formLogin("/login")

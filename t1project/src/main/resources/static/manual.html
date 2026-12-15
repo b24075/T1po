@@ -56,6 +56,7 @@
             <li><a href="#mode">対戦モードを選ぶ</a></li>
             <li><a href="#human">人対人で対戦する</a></li>
             <li><a href="#private">プライベートマッチを作成する</a></li>
+            <li><a href="#private-join">参加コードで参加する</a></li>
             <li><a href="#cpu">人対CPUで対戦する</a></li>
             <li><a href="#result">試合結果を確認する</a></li>
             <li><a href="#logout">ログアウトする</a></li>
@@ -141,6 +142,10 @@
               <td>6桁の参加コードを発行し、相手を待つ専用の試合を作ります。</td>
             </tr>
             <tr>
+              <td><span class="ui">参加コードで参加</span></td>
+              <td>共有された6桁の参加コードを入力し、プライベートマッチに参加します。</td>
+            </tr>
+            <tr>
               <td><span class="ui">過去の試合結果</span></td>
               <td>自分が参加して終了した試合の一覧を表示します。</td>
             </tr>
@@ -209,14 +214,25 @@
         <h3>3.4 プライベートマッチを作成する</h3>
         <ol>
           <li><span class="ui">モード選択</span> 画面で <span class="ui">プライベートマッチを作成</span> を押します。</li>
-          <li>作成画面に表示された6桁の参加コードを対戦相手に共有します。コードを使った参加操作は別途提供されます。</li>
+          <li>作成画面に表示された6桁の参加コードを対戦相手に共有します。</li>
           <li>コードを共有し直す場合は <span class="ui">IDを再発行</span> を押します。以前のコードは無効になります。</li>
           <li>相手を待つのをやめる場合は <span class="ui">試合をキャンセル</span> を押します。キャンセル後のコードは使えません。</li>
+          <li>相手がコードを使って参加すると、作成者の待機画面も参加を自動確認し、同じ試合の対戦画面へ移動します。</li>
+        </ol>
+      </section>
+
+      <section id="private-join">
+        <h3>3.5 参加コードで参加する</h3>
+        <ol>
+          <li><span class="ui">モード選択</span> 画面で <span class="ui">参加コードで参加</span> を押します。</li>
+          <li>共有された6桁の参加コードを入力し、<span class="ui">参加する</span> を押します。</li>
+          <li>参加が成功すると、作成者と参加者の両方が同じ試合の <span class="ui">対戦</span> 画面へ移動します。コードは一度だけ使用できます。</li>
+          <li>コードが無効・使用済み・キャンセル済みの場合はエラーが表示されます。別のコードを入力してください。</li>
         </ol>
       </section>
 
       <section id="cpu">
-        <h3>3.5 人対CPUで対戦する</h3>
+        <h3>3.6 人対CPUで対戦する</h3>
         <p>人対CPUは1人で遊べます。相手を待つ必要や、画面を再読み込みする必要はありません。</p>
         <ol>
           <li><span class="ui">モード選択</span> 画面で <span class="ui">人対CPU</span> を押します。<span class="ui">対戦</span>
@@ -231,7 +247,7 @@
       </section>
 
       <section id="result">
-        <h3>3.6 試合結果を確認する</h3>
+        <h3>3.7 試合結果を確認する</h3>
 
         <h4>終了した試合の結果を見る</h4>
         <p>画面: <span class="ui">試合結果</span></p>
@@ -255,7 +271,7 @@
       </section>
 
       <section id="logout">
-        <h3>3.7 ログアウトする</h3>
+        <h3>3.8 ログアウトする</h3>
         <ol>
           <li><span class="ui">モード選択</span> 画面で <span class="ui">ログアウト</span> ボタンを押します。</li>
           <li><span class="ui">ログイン</span> 画面に戻り、「ログアウトしました。」と表示されます。</li>
