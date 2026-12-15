@@ -39,6 +39,9 @@ public class GameController {
       Authentication authentication,
       Model model) {
     MatchState match = requireMatch(matchId, authentication.getName());
+    if (match.isInterrupted() || matchService.interruptionService().checkAccess(match, authentication.getName())) {
+      matchService.saveState(match);
+    }
     String playerName = authentication.getName();
     model.addAttribute("matchId", matchId);
     model.addAttribute("playerName", playerName);
@@ -51,6 +54,7 @@ public class GameController {
     model.addAttribute("lastResult", match.getLastResult());
     model.addAttribute("guessHistory", match.getGuessHistory());
     model.addAttribute("autoRefresh", !MatchState.PLAYER_VS_CPU.equals(match.getMode()));
+    model.addAttribute("interrupted", match.isInterrupted());
     return "game";
   }
 
@@ -65,6 +69,9 @@ public class GameController {
       Authentication authentication) {
     String playerName = authentication.getName();
     MatchState match = requireMatch(matchId, playerName);
+    if (matchService.interruptionService().checkAccess(match, playerName)) {
+      matchService.saveState(match);
+    }
     HitBlowResult lastResult = match.getLastResult();
     List<Map<String, Object>> guessHistory = match.getGuessHistory().stream()
         .map(record -> Map.<String, Object>of(
@@ -85,6 +92,7 @@ public class GameController {
         ? null
         : Map.of("hits", lastResult.hits(), "blows", lastResult.blows()));
     status.put("guessHistory", guessHistory);
+    status.put("interrupted", match.isInterrupted());
     return status;
   }
 
