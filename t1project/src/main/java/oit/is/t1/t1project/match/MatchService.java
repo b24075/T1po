@@ -97,6 +97,29 @@ public class MatchService {
     return matchMapper.findByParticipationCode(participationCode);
   }
 
+  @Transactional
+  public synchronized MatchState joinPrivateMatch(String participationCode, String playerName) {
+    if (participationCode == null || !participationCode.matches("\\d{6}")) {
+      return null;
+    }
+    MatchRecord record = matchMapper.findByParticipationCode(participationCode);
+    if (record == null) {
+      return null;
+    }
+    MatchState match = findOrRestore(record);
+    if (!MatchState.PRIVATE_MATCH.equals(match.getMode())
+        || !match.isWaitingForOpponent()
+        || match.getFirstPlayer().equals(playerName)) {
+      return null;
+    }
+    if (matchMapper.deactivateParticipationCode(participationCode, match.getMatchId()) != 1) {
+      return null;
+    }
+    match.join(playerName);
+    saveState(match);
+    return match;
+  }
+
   public MatchState findById(String matchId) {
     MatchState cached = matches.get(matchId);
     if (cached != null) {

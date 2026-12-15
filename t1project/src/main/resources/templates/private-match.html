@@ -7,10 +7,12 @@
 </head>
 
 <body>
-  <main>
+  <main id="private-match"
+    th:data-status-url="@{/matches/private/status(matchId=${matchId})}">
     <h1>プライベートマッチ</h1>
     <p>相手に次の参加コードを共有してください。</p>
     <p aria-label="参加コード"><strong th:text="${participationCode}"></strong></p>
+    <p id="private-match-status" role="status">相手の参加を待っています。</p>
     <form th:action="@{/matches/private/reissue}" method="post">
       <input type="hidden" name="matchId" th:value="${matchId}">
       <button type="submit">IDを再発行</button>
@@ -21,6 +23,7 @@
     </form>
     <a th:href="@{/mode}">モード選択に戻る</a>
   </main>
+  <script th:src="@{/private-match.js}" defer></script>
 </body>
 
 </html>

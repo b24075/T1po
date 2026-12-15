@@ -64,6 +64,36 @@ class GameControllerTest {
   }
 
   @Test
+  void プライベートマッチの両参加者は秘密の数字を設定して対戦画面を利用できる() throws Exception {
+    MatchState created = matchService.createPrivateMatch("player1");
+    MatchState match = matchService.joinPrivateMatch(created.getParticipationCode(), "player2");
+    MockHttpSession firstSession = loginAs("player1");
+    MockHttpSession secondSession = loginAs("player2");
+
+    mockMvc.perform(post("/game/secret")
+        .with(csrf()).session(firstSession)
+        .param("matchId", match.getMatchId()).param("secretNumber", "123"))
+        .andExpect(status().is3xxRedirection());
+    mockMvc.perform(get("/game").session(firstSession).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("秘密の数字を決定済みです。")));
+    mockMvc.perform(get("/game").session(secondSession).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("秘密の数字を決定")));
+
+    mockMvc.perform(post("/game/secret")
+        .with(csrf()).session(secondSession)
+        .param("matchId", match.getMatchId()).param("secretNumber", "456"))
+        .andExpect(status().is3xxRedirection());
+    mockMvc.perform(get("/game").session(firstSession).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("予想入力")));
+    mockMvc.perform(get("/game").session(secondSession).param("matchId", match.getMatchId()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("相手のターンです。")));
+  }
+
+  @Test
   void Cpu戦終了後は結果画面からモード選択へ戻れる() throws Exception {
     MatchState match = matchService.createCpuMatch("player2");
     gameSetupService.setSecretNumber(match, "player2", "123");

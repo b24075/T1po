@@ -1,5 +1,7 @@
 package oit.is.t1.t1project.match;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -7,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 import oit.is.t1.t1project.game.MatchState;
@@ -56,6 +59,43 @@ public class MatchController {
     model.addAttribute("matchId", match.getMatchId());
     model.addAttribute("participationCode", match.getParticipationCode());
     return "private-match";
+  }
+
+  @GetMapping("/matches/private/join")
+  public String privateJoin(
+      @RequestParam(name = "error", defaultValue = "false") boolean error,
+      Model model) {
+    model.addAttribute("joinError", error);
+    return "private-join";
+  }
+
+  @PostMapping("/matches/private/join")
+  public String joinPrivateMatch(
+      @RequestParam("participationCode") String participationCode,
+      Authentication authentication) {
+    MatchState match = matchService.joinPrivateMatch(participationCode, authentication.getName());
+    if (match == null) {
+      return "redirect:/matches/private/join?error=true";
+    }
+    return redirectToGame(match);
+  }
+
+  @GetMapping("/matches/private/status")
+  @ResponseBody
+  public Map<String, Object> privateMatchStatus(
+      @RequestParam("matchId") String matchId,
+      Authentication authentication) {
+    MatchState match = matchService.findById(matchId);
+    if (match == null || !MatchState.PRIVATE_MATCH.equals(match.getMode())) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "プライベートマッチが見つかりません。");
+    }
+    if (!match.getFirstPlayer().equals(authentication.getName())) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "この試合を表示する権限がありません。");
+    }
+    boolean joined = match.getSecondPlayer() != null;
+    return Map.of(
+        "joined", joined,
+        "gameUrl", joined ? "/game?matchId=" + match.getMatchId() : "");
   }
 
   @PostMapping("/matches/private/reissue")

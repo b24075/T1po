@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import oit.is.t1.t1project.game.GameSetupService;
 import oit.is.t1.t1project.game.HitBlowService;
@@ -94,6 +96,58 @@ class MatchServiceTest {
     assertNull(cancelled.getParticipationCode());
     assertNull(service.findPrivateMatchByCode(code));
     assertNotEquals(code, anotherMatch.getParticipationCode());
+  }
+
+  @Test
+  void 有効コードでは別プレイヤーだけが参加でき使用後は再利用できない() {
+    MatchState created = service.createPrivateMatch("join-owner");
+    String code = created.getParticipationCode();
+
+    assertNull(service.joinPrivateMatch("999999", "join-guest"));
+    assertNull(service.joinPrivateMatch(code, "join-owner"));
+    MatchState joined = service.joinPrivateMatch(code, "join-guest");
+
+    assertEquals(created.getMatchId(), joined.getMatchId());
+    assertEquals("join-guest", joined.getSecondPlayer());
+    assertFalse(joined.isWaitingForOpponent());
+    assertNull(service.findPrivateMatchByCode(code));
+    assertNull(service.joinPrivateMatch(code, "third-player"));
+    assertEquals("join-guest", joined.getSecondPlayer());
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void 同時に同じ参加コードを送信しても参加者は一人だけ() throws Exception {
+    MatchState created = service.createPrivateMatch("concurrent-owner");
+    String code = created.getParticipationCode();
+    try (var executor = Executors.newFixedThreadPool(2)) {
+      List<Callable<Boolean>> tasks = List.of(
+          () -> service.joinPrivateMatch(code, "concurrent-a") != null,
+          () -> service.joinPrivateMatch(code, "concurrent-b") != null);
+
+      long successfulJoins = executor.invokeAll(tasks).stream()
+          .filter(result -> {
+            try {
+              return result.get();
+            } catch (Exception exception) {
+              throw new RuntimeException(exception);
+            }
+          })
+          .count();
+
+      assertEquals(1, successfulJoins);
+      assertTrue(Set.of("concurrent-a", "concurrent-b").contains(created.getSecondPlayer()));
+      assertNull(service.findPrivateMatchByCode(code));
+    }
+  }
+
+  @Test
+  void プライベートマッチは通常の人対人待機列に含まれない() {
+    service.createPrivateMatch("private-waiting-owner");
+    MatchState human = service.findOrCreateHumanMatch("human-waiting-player");
+
+    assertEquals(1, matchMapper.findWaitingHumanMatches().size());
+    assertEquals(human.getMatchId(), matchMapper.findWaitingHumanMatches().get(0).getMatchId());
   }
 
   @Test

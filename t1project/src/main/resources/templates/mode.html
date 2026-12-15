@@ -19,6 +19,9 @@
     <form th:action="@{/matches/private}" method="post">
       <button type="submit">プライベートマッチを作成</button>
     </form>
+    <form th:action="@{/matches/private/join}" method="get">
+      <button type="submit">参加コードで参加</button>
+    </form>
     <a th:href="@{/results}">過去の試合結果</a>
     <a th:href="@{/manual.html}">ユーザーマニュアル</a>
     <form th:action="@{/logout}" method="post">
