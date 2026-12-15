@@ -1,5 +1,9 @@
 package oit.is.t1.t1project.game;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -7,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -45,7 +50,42 @@ public class GameController {
     model.addAttribute("winner", match.getWinner());
     model.addAttribute("lastResult", match.getLastResult());
     model.addAttribute("guessHistory", match.getGuessHistory());
+    model.addAttribute("autoRefresh", !MatchState.PLAYER_VS_CPU.equals(match.getMode()));
     return "game";
+  }
+
+  /**
+   * 人対人・プライベートマッチの対戦画面が定期取得する試合状態を返す。
+   * ログイン中のプレイヤーに公開してよい情報だけを含め、秘密の数字は含めない。
+   */
+  @GetMapping("/game/status")
+  @ResponseBody
+  public Map<String, Object> gameStatus(
+      @RequestParam("matchId") String matchId,
+      Authentication authentication) {
+    String playerName = authentication.getName();
+    MatchState match = requireMatch(matchId, playerName);
+    HitBlowResult lastResult = match.getLastResult();
+    List<Map<String, Object>> guessHistory = match.getGuessHistory().stream()
+        .map(record -> Map.<String, Object>of(
+            "playerName", record.playerName(),
+            "guess", record.guess(),
+            "hits", record.result().hits(),
+            "blows", record.result().blows()))
+        .toList();
+
+    Map<String, Object> status = new LinkedHashMap<>();
+    status.put("waitingForOpponent", match.isWaitingForOpponent());
+    status.put("secretNumberSet", gameSetupService.hasSecretNumber(match, playerName));
+    status.put("bothPlayersReady", gameSetupService.bothPlayersReady(match));
+    status.put("myTurn", match.isCurrentTurn(playerName));
+    status.put("finished", match.isFinished());
+    status.put("winner", match.getWinner());
+    status.put("lastResult", lastResult == null
+        ? null
+        : Map.of("hits", lastResult.hits(), "blows", lastResult.blows()));
+    status.put("guessHistory", guessHistory);
+    return status;
   }
 
   @PostMapping("/game/secret")
