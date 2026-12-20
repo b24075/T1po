@@ -22,6 +22,7 @@ public class MatchState {
   private String winner;
   private String participationCode;
   private boolean cancelled;
+  private boolean interrupted;
   private HitBlowResult lastResult;
 
   public MatchState(String matchId, String mode, String firstPlayer, String secondPlayer) {
@@ -63,6 +64,7 @@ public class MatchState {
     this.winner = winner;
     this.participationCode = participationCode;
     this.cancelled = "CANCELLED".equals(status);
+    this.interrupted = "INTERRUPTED".equals(status);
   }
 
   public String getMatchId() {
@@ -117,6 +119,9 @@ public class MatchState {
   }
 
   public synchronized void setSecretNumber(String playerName, String value) {
+    if (interrupted) {
+      throw new IllegalStateException("この試合は中断されています。");
+    }
     requireParticipant(playerName);
     if (secretNumbers.containsKey(playerName)) {
       throw new IllegalStateException("秘密の数字はすでに決定されています。");
@@ -129,13 +134,14 @@ public class MatchState {
   }
 
   public synchronized boolean bothPlayersReady() {
-    return secondPlayer != null
+    return !interrupted
+        && secondPlayer != null
         && secretNumbers.containsKey(firstPlayer)
         && secretNumbers.containsKey(secondPlayer);
   }
 
   public synchronized boolean isCurrentTurn(String playerName) {
-    return winner == null && currentTurn.equals(playerName);
+    return !interrupted && winner == null && currentTurn.equals(playerName);
   }
 
   public synchronized String getCurrentTurn() {
@@ -173,6 +179,9 @@ public class MatchState {
   }
 
   public synchronized String getStatus() {
+    if (interrupted) {
+      return "INTERRUPTED";
+    }
     if (cancelled) {
       return "CANCELLED";
     }
@@ -189,6 +198,9 @@ public class MatchState {
   }
 
   synchronized void assertCanGuess(String playerName) {
+    if (interrupted) {
+      throw new IllegalStateException("この試合は中断されています。");
+    }
     requireParticipant(playerName);
     if (!bothPlayersReady()) {
       throw new IllegalStateException("両者が秘密の数字を決定するまで予想できません。");
@@ -225,6 +237,17 @@ public class MatchState {
     } else {
       currentTurn = opponentOf(playerName);
     }
+  }
+
+  public synchronized boolean isInterrupted() {
+    return interrupted;
+  }
+
+  public synchronized void interrupt() {
+    if (PLAYER_VS_CPU.equals(mode)) {
+      throw new IllegalStateException("人対CPU戦は中断できません。");
+    }
+    interrupted = true;
   }
 
   private void requireParticipant(String playerName) {
